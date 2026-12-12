@@ -1,19 +1,14 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useShop } from "../context/ShopContext";
 
-
 export default function Checkout() {
-  const {
-    cart,
-    cartTotal,
-    placeOrder,
-  } = useShop();
+  const { cart, cartTotal, placeOrder } = useShop();
 
   const navigate = useNavigate();
 
-  const [paymentMethod, setPaymentMethod] =
-    useState("cod");
+  const [paymentMethod, setPaymentMethod] = useState("cod");
 
   const [customer, setCustomer] = useState({
     name: "",
@@ -25,14 +20,21 @@ export default function Checkout() {
     pincode: "",
   });
 
-  const deliveryCharge =
-    cartTotal >= 1000 ? 0 : 50;
-
-  const grandTotal =
-    cartTotal + deliveryCharge;
+  const deliveryCharge = cartTotal >= 1000 ? 0 : 50;
+  const grandTotal = cartTotal + deliveryCharge;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+
+    // PHONE: ONLY 10 DIGITS
+    if (name === "phone") {
+      if (!/^\d{0,10}$/.test(value)) return;
+    }
+
+    // PINCODE: ONLY 6 DIGITS
+    if (name === "pincode") {
+      if (!/^\d{0,6}$/.test(value)) return;
+    }
 
     setCustomer((current) => ({
       ...current,
@@ -43,6 +45,7 @@ export default function Checkout() {
   const handlePlaceOrder = (e) => {
     e.preventDefault();
 
+    // REQUIRED FIELDS
     if (
       !customer.name.trim() ||
       !customer.phone.trim() ||
@@ -51,9 +54,19 @@ export default function Checkout() {
       !customer.state.trim() ||
       !customer.pincode.trim()
     ) {
-      alert(
-        "Please fill all required delivery details."
-      );
+      alert("Please fill all required delivery details.");
+      return;
+    }
+
+    // PHONE VALIDATION
+    if (!/^[6-9]\d{9}$/.test(customer.phone)) {
+      alert("Please enter a valid 10-digit mobile number.");
+      return;
+    }
+
+    // PINCODE VALIDATION
+    if (!/^[1-9]\d{5}$/.test(customer.pincode)) {
+      alert("Please enter a valid 6-digit pincode.");
       return;
     }
 
@@ -86,10 +99,7 @@ export default function Checkout() {
               proceeding to checkout.
             </p>
 
-            <Link
-              to="/products"
-              className="primary-btn"
-            >
+            <Link to="/products" className="primary-btn">
               <i className="bi bi-bag"></i>
               Continue Shopping
             </Link>
@@ -105,9 +115,7 @@ export default function Checkout() {
 
         {/* PAGE HEADER */}
         <div className="checkout-header">
-          <span className="section-label">
-            MOBILEHUB
-          </span>
+          <span className="section-label">MOBILEHUB</span>
 
           <h1>Checkout</h1>
 
@@ -125,15 +133,11 @@ export default function Checkout() {
               {/* CUSTOMER DETAILS */}
               <section className="checkout-card">
                 <div className="checkout-card-header">
-                  <div className="checkout-step">
-                    01
-                  </div>
+                  <div className="checkout-step">01</div>
 
                   <div>
                     <h2>Customer Details</h2>
-                    <p>
-                      Enter your contact information
-                    </p>
+                    <p>Enter your contact information</p>
                   </div>
                 </div>
 
@@ -141,8 +145,7 @@ export default function Checkout() {
 
                   <div className="form-group">
                     <label>
-                      Full Name{" "}
-                      <span>*</span>
+                      Full Name <span>*</span>
                     </label>
 
                     <div className="input-icon">
@@ -154,14 +157,14 @@ export default function Checkout() {
                         placeholder="Enter your full name"
                         value={customer.name}
                         onChange={handleChange}
+                        required
                       />
                     </div>
                   </div>
 
                   <div className="form-group">
                     <label>
-                      Phone Number{" "}
-                      <span>*</span>
+                      Phone Number <span>*</span>
                     </label>
 
                     <div className="input-icon">
@@ -170,17 +173,17 @@ export default function Checkout() {
                       <input
                         type="tel"
                         name="phone"
-                        placeholder="Enter phone number"
+                        placeholder="10-digit mobile number"
                         value={customer.phone}
                         onChange={handleChange}
+                        maxLength="10"
+                        required
                       />
                     </div>
                   </div>
 
                   <div className="form-group full-width">
-                    <label>
-                      Email Address
-                    </label>
+                    <label>Email Address</label>
 
                     <div className="input-icon">
                       <i className="bi bi-envelope"></i>
@@ -201,15 +204,11 @@ export default function Checkout() {
               {/* DELIVERY ADDRESS */}
               <section className="checkout-card">
                 <div className="checkout-card-header">
-                  <div className="checkout-step">
-                    02
-                  </div>
+                  <div className="checkout-step">02</div>
 
                   <div>
                     <h2>Delivery Address</h2>
-                    <p>
-                      Where should we deliver your order?
-                    </p>
+                    <p>Where should we deliver your order?</p>
                   </div>
                 </div>
 
@@ -217,8 +216,7 @@ export default function Checkout() {
 
                   <div className="form-group full-width">
                     <label>
-                      Address{" "}
-                      <span>*</span>
+                      Address <span>*</span>
                     </label>
 
                     <div className="input-icon textarea-icon">
@@ -230,14 +228,14 @@ export default function Checkout() {
                         placeholder="House number, street, area..."
                         value={customer.address}
                         onChange={handleChange}
+                        required
                       ></textarea>
                     </div>
                   </div>
 
                   <div className="form-group">
                     <label>
-                      City{" "}
-                      <span>*</span>
+                      City <span>*</span>
                     </label>
 
                     <div className="input-icon">
@@ -249,14 +247,14 @@ export default function Checkout() {
                         placeholder="City"
                         value={customer.city}
                         onChange={handleChange}
+                        required
                       />
                     </div>
                   </div>
 
                   <div className="form-group">
                     <label>
-                      State{" "}
-                      <span>*</span>
+                      State <span>*</span>
                     </label>
 
                     <div className="input-icon">
@@ -268,14 +266,14 @@ export default function Checkout() {
                         placeholder="State"
                         value={customer.state}
                         onChange={handleChange}
+                        required
                       />
                     </div>
                   </div>
 
                   <div className="form-group">
                     <label>
-                      Pincode{" "}
-                      <span>*</span>
+                      Pincode <span>*</span>
                     </label>
 
                     <div className="input-icon">
@@ -287,6 +285,8 @@ export default function Checkout() {
                         placeholder="6-digit pincode"
                         value={customer.pincode}
                         onChange={handleChange}
+                        maxLength="6"
+                        required
                       />
                     </div>
                   </div>
@@ -297,40 +297,27 @@ export default function Checkout() {
               {/* PAYMENT */}
               <section className="checkout-card">
                 <div className="checkout-card-header">
-                  <div className="checkout-step">
-                    03
-                  </div>
+                  <div className="checkout-step">03</div>
 
                   <div>
                     <h2>Payment Method</h2>
-                    <p>
-                      Choose how you want to pay
-                    </p>
+                    <p>Choose how you want to pay</p>
                   </div>
                 </div>
 
                 <div className="payment-options">
 
-                  {/* COD */}
                   <label
                     className={`payment-option ${
-                      paymentMethod === "cod"
-                        ? "selected"
-                        : ""
+                      paymentMethod === "cod" ? "selected" : ""
                     }`}
                   >
                     <input
                       type="radio"
                       name="payment"
                       value="cod"
-                      checked={
-                        paymentMethod === "cod"
-                      }
-                      onChange={(e) =>
-                        setPaymentMethod(
-                          e.target.value
-                        )
-                      }
+                      checked={paymentMethod === "cod"}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
                     />
 
                     <span className="payment-icon">
@@ -338,37 +325,24 @@ export default function Checkout() {
                     </span>
 
                     <span className="payment-info">
-                      <strong>
-                        Cash on Delivery
-                      </strong>
-                      <small>
-                        Pay when your order arrives
-                      </small>
+                      <strong>Cash on Delivery</strong>
+                      <small>Pay when your order arrives</small>
                     </span>
 
                     <i className="bi bi-check-circle-fill payment-check"></i>
                   </label>
 
-                  {/* UPI */}
                   <label
                     className={`payment-option ${
-                      paymentMethod === "upi"
-                        ? "selected"
-                        : ""
+                      paymentMethod === "upi" ? "selected" : ""
                     }`}
                   >
                     <input
                       type="radio"
                       name="payment"
                       value="upi"
-                      checked={
-                        paymentMethod === "upi"
-                      }
-                      onChange={(e) =>
-                        setPaymentMethod(
-                          e.target.value
-                        )
-                      }
+                      checked={paymentMethod === "upi"}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
                     />
 
                     <span className="payment-icon">
@@ -377,34 +351,23 @@ export default function Checkout() {
 
                     <span className="payment-info">
                       <strong>UPI</strong>
-                      <small>
-                        Pay using your UPI app
-                      </small>
+                      <small>Pay using your UPI app</small>
                     </span>
 
                     <i className="bi bi-check-circle-fill payment-check"></i>
                   </label>
 
-                  {/* CARD */}
                   <label
                     className={`payment-option ${
-                      paymentMethod === "card"
-                        ? "selected"
-                        : ""
+                      paymentMethod === "card" ? "selected" : ""
                     }`}
                   >
                     <input
                       type="radio"
                       name="payment"
                       value="card"
-                      checked={
-                        paymentMethod === "card"
-                      }
-                      onChange={(e) =>
-                        setPaymentMethod(
-                          e.target.value
-                        )
-                      }
+                      checked={paymentMethod === "card"}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
                     />
 
                     <span className="payment-icon">
@@ -412,12 +375,8 @@ export default function Checkout() {
                     </span>
 
                     <span className="payment-info">
-                      <strong>
-                        Credit / Debit Card
-                      </strong>
-                      <small>
-                        Secure card payment
-                      </small>
+                      <strong>Credit / Debit Card</strong>
+                      <small>Secure card payment</small>
                     </span>
 
                     <i className="bi bi-check-circle-fill payment-check"></i>
@@ -440,43 +399,28 @@ export default function Checkout() {
                 <h2>Order Summary</h2>
 
                 <span>
-                  {cart.length}{" "}
-                  {cart.length === 1
-                    ? "item"
-                    : "items"}
+                  {cart.length} {cart.length === 1 ? "item" : "items"}
                 </span>
               </div>
 
-              {/* PRODUCTS */}
               <div className="checkout-products">
                 {cart.map((item) => (
                   <div
                     className="checkout-product"
-                    key={item.id}
+                    key={`${item.id}-${item.selectedStorage}-${item.selectedColor}`}
                   >
                     <div className="checkout-product-image">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                      />
-
-                      <span>
-                        {item.quantity}
-                      </span>
+                      <img src={item.image} alt={item.name} />
+                      <span>{item.quantity}</span>
                     </div>
 
                     <div className="checkout-product-info">
-                      <small>
-                        {item.brand}
-                      </small>
-
+                      <small>{item.brand}</small>
                       <h4>{item.name}</h4>
 
                       <strong>
-                        ₹
-                        {(
-                          item.price *
-                          item.quantity
+                        ₹{(
+                          item.price * item.quantity
                         ).toLocaleString("en-IN")}
                       </strong>
                     </div>
@@ -484,39 +428,23 @@ export default function Checkout() {
                 ))}
               </div>
 
-              {/* PRICE DETAILS */}
               <div className="summary-prices">
-
                 <div>
                   <span>Subtotal</span>
-
                   <strong>
-                    ₹
-                    {cartTotal.toLocaleString(
-                      "en-IN"
-                    )}
+                    ₹{cartTotal.toLocaleString("en-IN")}
                   </strong>
                 </div>
 
                 <div>
                   <span>Delivery</span>
 
-                  <strong
-                    className={
-                      deliveryCharge === 0
-                        ? "free-text"
-                        : ""
-                    }
-                  >
-                    {deliveryCharge === 0
-                      ? "FREE"
-                      : `₹${deliveryCharge}`}
+                  <strong className={deliveryCharge === 0 ? "free-text" : ""}>
+                    {deliveryCharge === 0 ? "FREE" : `₹${deliveryCharge}`}
                   </strong>
                 </div>
-
               </div>
 
-              {/* FREE DELIVERY MESSAGE */}
               {deliveryCharge === 0 && (
                 <div className="free-delivery-message">
                   <i className="bi bi-truck"></i>
@@ -524,23 +452,15 @@ export default function Checkout() {
                 </div>
               )}
 
-              {/* TOTAL */}
               <div className="summary-total">
                 <span>Total Amount</span>
 
                 <strong>
-                  ₹
-                  {grandTotal.toLocaleString(
-                    "en-IN"
-                  )}
+                  ₹{grandTotal.toLocaleString("en-IN")}
                 </strong>
               </div>
 
-              {/* PLACE ORDER */}
-              <button
-                type="submit"
-                className="place-order-btn"
-              >
+              <button type="submit" className="place-order-btn">
                 <i className="bi bi-lock-fill"></i>
                 Place Order
                 <i className="bi bi-arrow-right"></i>
@@ -550,8 +470,7 @@ export default function Checkout() {
                 <i className="bi bi-shield-check"></i>
 
                 <span>
-                  Your order information is handled
-                  securely.
+                  Your order information is handled securely.
                 </span>
               </div>
 

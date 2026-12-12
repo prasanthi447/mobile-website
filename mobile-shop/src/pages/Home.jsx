@@ -1,5 +1,6 @@
+
 import { Link } from "react-router-dom";
-import { products } from "../data/Mobiles";
+import { useShop } from "../context/ShopContext";
 
 const categories = [
   {
@@ -47,7 +48,9 @@ const brands = [
 ];
 
 export default function Home() {
-  // Take first 4 products from mobile.js
+  const { products, loading, productError } = useShop();
+
+  // Take first 4 products from MongoDB
   const featuredProducts = products.slice(0, 4);
 
   return (
@@ -228,62 +231,70 @@ export default function Home() {
 
           <div className="featured-grid">
 
-            {featuredProducts.map((product) => (
-              <div
-                className="home-product-card"
-                key={product.id}
-              >
-
-                <Link
-                  to={`/products/${product.id}`}
-                  className="home-product-image"
+            {loading ? (
+              <p>Loading products...</p>
+            ) : productError ? (
+              <p>Unable to load products: {productError}</p>
+            ) : featuredProducts.length === 0 ? (
+              <p>No products available.</p>
+            ) : (
+              featuredProducts.map((product) => (
+                <div
+                  className="home-product-card"
+                  key={product.id}
                 >
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                  />
 
-                  <span className="home-product-tag">
-                    Featured
-                  </span>
-                </Link>
+                  <Link
+                    to={`/products/${product.id}`}
+                    className="home-product-image"
+                  >
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                    />
 
-                <div className="home-product-content">
+                    <span className="home-product-tag">
+                      Featured
+                    </span>
+                  </Link>
 
-                  <span className="home-product-brand">
-                    {product.brand}
-                  </span>
+                  <div className="home-product-content">
 
-                  <h3>{product.name}</h3>
-
-                  <div className="home-product-rating">
-                    <span>
-                      <i className="bi bi-star-fill"></i>
-                      {product.rating}
+                    <span className="home-product-brand">
+                      {product.brand}
                     </span>
 
-                    <small>
-                      Customer rating
-                    </small>
-                  </div>
+                    <h3>{product.name}</h3>
 
-                  <div className="home-product-bottom">
+                    <div className="home-product-rating">
+                      <span>
+                        <i className="bi bi-star-fill"></i>
+                        {product.rating}
+                      </span>
 
-                    <strong>
-                      ₹{product.price.toLocaleString("en-IN")}
-                    </strong>
+                      <small>
+                        Customer rating
+                      </small>
+                    </div>
 
-                    <Link
-                      to={`/products/${product.id}`}
-                      aria-label={`View ${product.name}`}
-                    >
-                      <i className="bi bi-arrow-up-right"></i>
-                    </Link>
+                    <div className="home-product-bottom">
 
+                      <strong>
+                        ₹{Number(product.price).toLocaleString("en-IN")}
+                      </strong>
+
+                      <Link
+                        to={`/products/${product.id}`}
+                        aria-label={`View ${product.name}`}
+                      >
+                        <i className="bi bi-arrow-up-right"></i>
+                      </Link>
+
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
 
           </div>
         </div>

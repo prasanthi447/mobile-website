@@ -1,6 +1,7 @@
+
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { products } from "../data/Mobiles";
+import { useShop } from "../context/ShopContext";
 import ProductCard from "../components/ProductCard";
 
 const categoryNames = {
@@ -14,10 +15,14 @@ const categoryNames = {
 export default function Products() {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // ==============================
-  // URL VALUES
-  // ==============================
+  // GET PRODUCTS FROM SHOP CONTEXT
+  const {
+    products,
+    loading,
+    productError,
+  } = useShop();
 
+  // URL VALUES
   const categoryFromURL =
     searchParams.get("category") || "all";
 
@@ -33,26 +38,13 @@ export default function Products() {
   const priceFromURL =
     searchParams.get("price") || "all";
 
-  // ==============================
   // STATE
-  // ==============================
+  const [search, setSearch] = useState(searchFromURL);
+  const [brand, setBrand] = useState(brandFromURL);
+  const [sort, setSort] = useState(sortFromURL);
+  const [priceRange, setPriceRange] = useState(priceFromURL);
 
-  const [search, setSearch] =
-    useState(searchFromURL);
-
-  const [brand, setBrand] =
-    useState(brandFromURL);
-
-  const [sort, setSort] =
-    useState(sortFromURL);
-
-  const [priceRange, setPriceRange] =
-    useState(priceFromURL);
-
-  // ==============================
   // SYNC URL WITH STATE
-  // ==============================
-
   useEffect(() => {
     setSearch(searchFromURL);
   }, [searchFromURL]);
@@ -69,10 +61,7 @@ export default function Products() {
     setPriceRange(priceFromURL);
   }, [priceFromURL]);
 
-  // ==============================
   // CATEGORY PRODUCTS
-  // ==============================
-
   const categoryProducts = useMemo(() => {
     if (categoryFromURL === "all") {
       return products;
@@ -82,12 +71,9 @@ export default function Products() {
       (product) =>
         product.category === categoryFromURL
     );
-  }, [categoryFromURL]);
+  }, [products, categoryFromURL]);
 
-  // ==============================
   // AVAILABLE BRANDS
-  // ==============================
-
   const brands = useMemo(() => {
     const uniqueBrands = [
       ...new Set(
@@ -100,51 +86,33 @@ export default function Products() {
     return ["All", ...uniqueBrands];
   }, [categoryProducts]);
 
-  // ==============================
   // CHECK BRAND
-  // ==============================
-
   useEffect(() => {
     if (
       brand !== "All" &&
       !brands.some(
         (item) =>
-          item.toLowerCase() ===
-          brand.toLowerCase()
+          item.toLowerCase() === brand.toLowerCase()
       )
     ) {
       setBrand("All");
 
-      const params =
-        new URLSearchParams(searchParams);
-
+      const params = new URLSearchParams(searchParams);
       params.delete("brand");
 
       setSearchParams(params, {
         replace: true,
       });
     }
-  }, [
-    brands,
-    brand,
-    searchParams,
-    setSearchParams,
-  ]);
+  }, [brands, brand, searchParams, setSearchParams]);
 
-  // ==============================
   // FILTER PRODUCTS
-  // ==============================
-
   const filteredProducts = useMemo(() => {
     let result = [...categoryProducts];
 
-    // ==============================
     // SEARCH
-    // ==============================
-
     if (search.trim()) {
-      const searchText =
-        search.toLowerCase().trim();
+      const searchText = search.toLowerCase().trim();
 
       result = result.filter((product) => {
         const productName =
@@ -170,10 +138,7 @@ export default function Products() {
       });
     }
 
-    // ==============================
     // BRAND
-    // ==============================
-
     if (brand !== "All") {
       result = result.filter(
         (product) =>
@@ -182,36 +147,23 @@ export default function Products() {
       );
     }
 
-    // ==============================
     // PRICE RANGE
-    // ==============================
-
     if (priceRange !== "all") {
       result = result.filter((product) => {
-        const price =
-          Number(product.price) || 0;
+        const price = Number(product.price) || 0;
 
         switch (priceRange) {
           case "0-10000":
             return price <= 10000;
 
           case "10000-20000":
-            return (
-              price > 10000 &&
-              price <= 20000
-            );
+            return price > 10000 && price <= 20000;
 
           case "20000-40000":
-            return (
-              price > 20000 &&
-              price <= 40000
-            );
+            return price > 20000 && price <= 40000;
 
           case "40000-70000":
-            return (
-              price > 40000 &&
-              price <= 70000
-            );
+            return price > 40000 && price <= 70000;
 
           case "70000-plus":
             return price > 70000;
@@ -222,24 +174,19 @@ export default function Products() {
       });
     }
 
-    // ==============================
     // SORT
-    // ==============================
-
     switch (sort) {
       case "low":
         result.sort(
           (a, b) =>
-            Number(a.price) -
-            Number(b.price)
+            Number(a.price) - Number(b.price)
         );
         break;
 
       case "high":
         result.sort(
           (a, b) =>
-            Number(b.price) -
-            Number(a.price)
+            Number(b.price) - Number(a.price)
         );
         break;
 
@@ -264,25 +211,17 @@ export default function Products() {
     sort,
   ]);
 
-  // ==============================
   // PAGE TITLE
-  // ==============================
-
   const pageTitle =
-    categoryNames[categoryFromURL] ||
-    "All Products";
+    categoryNames[categoryFromURL] || "All Products";
 
-  // ==============================
   // SEARCH
-  // ==============================
-
   const handleSearch = (e) => {
     const value = e.target.value;
 
     setSearch(value);
 
-    const params =
-      new URLSearchParams(searchParams);
+    const params = new URLSearchParams(searchParams);
 
     if (value.trim()) {
       params.set("search", value);
@@ -293,44 +232,33 @@ export default function Products() {
     setSearchParams(params);
   };
 
-  // ==============================
   // BRAND
-  // ==============================
-
   const handleBrandChange = (e) => {
     const value = e.target.value;
 
     setBrand(value);
 
-    const params =
-      new URLSearchParams(searchParams);
+    const params = new URLSearchParams(searchParams);
 
-    // BRAND SELECTED
     if (value === "All") {
       params.delete("brand");
     } else {
       params.set("brand", value);
     }
 
-    // CLEAR SEARCH WHEN BRAND CHANGES
     setSearch("");
-
     params.delete("search");
 
     setSearchParams(params);
   };
 
-  // ==============================
   // PRICE RANGE
-  // ==============================
-
   const handlePriceChange = (e) => {
     const value = e.target.value;
 
     setPriceRange(value);
 
-    const params =
-      new URLSearchParams(searchParams);
+    const params = new URLSearchParams(searchParams);
 
     if (value === "all") {
       params.delete("price");
@@ -341,17 +269,13 @@ export default function Products() {
     setSearchParams(params);
   };
 
-  // ==============================
   // SORT
-  // ==============================
-
   const handleSortChange = (e) => {
     const value = e.target.value;
 
     setSort(value);
 
-    const params =
-      new URLSearchParams(searchParams);
+    const params = new URLSearchParams(searchParams);
 
     if (value === "default") {
       params.delete("sort");
@@ -362,10 +286,7 @@ export default function Products() {
     setSearchParams(params);
   };
 
-  // ==============================
   // CLEAR FILTERS
-  // ==============================
-
   const clearFilters = () => {
     setSearch("");
     setBrand("All");
@@ -381,30 +302,20 @@ export default function Products() {
     }
   };
 
-  // ==============================
   // FILTER CHECK
-  // ==============================
-
   const hasFilters =
     search.trim() ||
     brand !== "All" ||
     priceRange !== "all" ||
     sort !== "default";
 
-  // ==============================
   // UI
-  // ==============================
-
   return (
     <main className="products-page">
       <div className="container">
 
-        {/* =========================
-            PAGE HEADER
-        ========================== */}
-
+        {/* PAGE HEADER */}
         <section className="products-header">
-
           <div>
             <span className="section-label">
               MOBILEHUB STORE
@@ -421,17 +332,11 @@ export default function Products() {
           <div className="products-header-icon">
             <i className="bi bi-grid-3x3-gap"></i>
           </div>
-
         </section>
 
-        {/* =========================
-            FILTER BOX
-        ========================== */}
-
+        {/* FILTER BOX */}
         <section className="products-filter">
-
           <div className="filter-title">
-
             <div>
               <i className="bi bi-sliders"></i>
 
@@ -450,23 +355,15 @@ export default function Products() {
                 Clear Filters
               </button>
             )}
-
           </div>
 
           <div className="filter-grid">
 
-            {/* =====================
-                SEARCH
-            ====================== */}
-
+            {/* SEARCH */}
             <div className="filter-field search-field">
-
-              <label>
-                Search
-              </label>
+              <label>Search</label>
 
               <div className="modern-input">
-
                 <i className="bi bi-search"></i>
 
                 <input
@@ -480,171 +377,100 @@ export default function Products() {
                   <button
                     type="button"
                     onClick={() => {
-
                       setSearch("");
 
                       const params =
-                        new URLSearchParams(
-                          searchParams
-                        );
+                        new URLSearchParams(searchParams);
 
                       params.delete("search");
-
                       setSearchParams(params);
                     }}
                   >
                     <i className="bi bi-x-circle"></i>
                   </button>
                 )}
-
               </div>
-
             </div>
 
-            {/* =====================
-                BRAND
-            ====================== */}
-
+            {/* BRAND */}
             <div className="filter-field">
-
-              <label>
-                Brand
-              </label>
+              <label>Brand</label>
 
               <div className="modern-select">
-
                 <i className="bi bi-phone"></i>
 
                 <select
                   value={brand}
                   onChange={handleBrandChange}
                 >
-
                   {brands.map((item) => (
-                    <option
-                      key={item}
-                      value={item}
-                    >
+                    <option key={item} value={item}>
                       {item === "All"
                         ? "All Brands"
                         : item}
                     </option>
                   ))}
-
                 </select>
 
                 <i className="bi bi-chevron-down"></i>
-
               </div>
-
             </div>
 
-            {/* =====================
-                PRICE RANGE
-            ====================== */}
-
+            {/* PRICE RANGE */}
             <div className="filter-field">
-
-              <label>
-                Price Range
-              </label>
+              <label>Price Range</label>
 
               <div className="modern-select">
-
                 <i className="bi bi-currency-rupee"></i>
 
                 <select
                   value={priceRange}
                   onChange={handlePriceChange}
                 >
-
-                  <option value="all">
-                    All Prices
-                  </option>
-
-                  <option value="0-10000">
-                    Under ₹10,000
-                  </option>
-
+                  <option value="all">All Prices</option>
+                  <option value="0-10000">Under ₹10,000</option>
                   <option value="10000-20000">
                     ₹10,000 - ₹20,000
                   </option>
-
                   <option value="20000-40000">
                     ₹20,000 - ₹40,000
                   </option>
-
                   <option value="40000-70000">
                     ₹40,000 - ₹70,000
                   </option>
-
-                  <option value="70000-plus">
-                    ₹70,000+
-                  </option>
-
+                  <option value="70000-plus">₹70,000+</option>
                 </select>
 
                 <i className="bi bi-chevron-down"></i>
-
               </div>
-
             </div>
 
-            {/* =====================
-                SORT
-            ====================== */}
-
+            {/* SORT */}
             <div className="filter-field">
-
-              <label>
-                Sort By
-              </label>
+              <label>Sort By</label>
 
               <div className="modern-select">
-
                 <i className="bi bi-sort-down"></i>
 
                 <select
                   value={sort}
                   onChange={handleSortChange}
                 >
-
-                  <option value="default">
-                    Recommended
-                  </option>
-
-                  <option value="low">
-                    Price: Low to High
-                  </option>
-
-                  <option value="high">
-                    Price: High to Low
-                  </option>
-
-                  <option value="rating">
-                    Highest Rated
-                  </option>
-
+                  <option value="default">Recommended</option>
+                  <option value="low">Price: Low to High</option>
+                  <option value="high">Price: High to Low</option>
+                  <option value="rating">Highest Rated</option>
                 </select>
 
                 <i className="bi bi-chevron-down"></i>
-
               </div>
-
             </div>
-
           </div>
-
         </section>
 
-        {/* =========================
-            RESULTS HEADER
-        ========================== */}
-
+        {/* RESULTS HEADER */}
         <section className="products-result-header">
-
           <div>
-
             <h2>
               {brand !== "All"
                 ? `${brand} Mobiles`
@@ -658,67 +484,50 @@ export default function Products() {
                 : "products"}{" "}
               found
             </span>
-
           </div>
 
-          {(brand !== "All" ||
-            priceRange !== "all") && (
+          {(brand !== "All" || priceRange !== "all") && (
             <div className="active-filter">
-
               <i className="bi bi-funnel"></i>
 
-              {brand !== "All" &&
-                priceRange !== "all"
+              {brand !== "All" && priceRange !== "all"
                 ? `${brand} • ${getPriceLabel(priceRange)}`
                 : brand !== "All"
                 ? brand
                 : getPriceLabel(priceRange)}
-
             </div>
           )}
-
         </section>
 
-        {/* =========================
-            PRODUCTS
-        ========================== */}
-
-        {filteredProducts.length > 0 ? (
-
-          <div className="row g-4 products-grid">
-
-            {filteredProducts.map(
-              (product) => (
-
-                <div
-                  className="col-6 col-md-4 col-lg-3"
-                  key={product.id}
-                >
-                  <ProductCard
-                    product={product}
-                  />
-                </div>
-
-              )
-            )}
-
-          </div>
-
-        ) : (
-
-          /* =======================
-             EMPTY
-          ======================== */
-
+        {/* LOADING */}
+        {loading ? (
           <div className="products-empty">
-
+            <h3>Loading Products...</h3>
+            <p>Please wait while products are loading.</p>
+          </div>
+        ) : productError && products.length === 0 ? (
+          <div className="products-empty">
+            <h3>Unable to Load Products</h3>
+            <p>{productError}</p>
+          </div>
+        ) : filteredProducts.length > 0 ? (
+          <div className="row g-4 products-grid">
+            {filteredProducts.map((product) => (
+              <div
+                className="col-6 col-md-4 col-lg-3"
+                key={product.id}
+              >
+                <ProductCard product={product} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="products-empty">
             <div className="products-empty-icon">
               <i className="bi bi-search"></i>
             </div>
 
-            <h3>
-              No Products Found
-            </h3>
+            <h3>No Products Found</h3>
 
             <p>
               We couldn't find products matching
@@ -733,20 +542,14 @@ export default function Products() {
               <i className="bi bi-arrow-counterclockwise"></i>
               Reset Filters
             </button>
-
           </div>
-
         )}
-
       </div>
     </main>
   );
 }
 
-// =========================================
 // PRICE LABEL
-// =========================================
-
 function getPriceLabel(priceRange) {
   switch (priceRange) {
     case "0-10000":
@@ -768,3 +571,4 @@ function getPriceLabel(priceRange) {
       return "All Prices";
   }
 }
+  

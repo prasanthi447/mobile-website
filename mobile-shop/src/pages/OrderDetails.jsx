@@ -1,647 +1,347 @@
+
 import { Link, useParams } from "react-router-dom";
 import { useShop } from "../context/ShopContext";
 
 export default function OrderDetails() {
   const { orderId } = useParams();
 
-  const {
-    orders,
-    cancelOrder,
-  } = useShop();
+  const { orders, cancelOrder } = useShop();
 
-  // FIND ORDER
-  const order = orders.find(
+  const order = (orders || []).find(
     (item) =>
-      String(item.id) === String(orderId)
+      String(item.id) === String(orderId) ||
+      String(item.orderId) === String(orderId) ||
+      String(item.orderNumber) === String(orderId)
   );
-
-  // ==============================
-  // ORDER NOT FOUND
-  // ==============================
 
   if (!order) {
     return (
-      <main className="orders-page">
-        <div className="container">
-          <div className="orders-empty">
+      <div className="container py-5 text-center">
+        <h2>Order Not Found</h2>
+        <p>We couldn't find this order.</p>
 
-            <div className="orders-empty-icon">
-              <i className="bi bi-box-seam"></i>
-            </div>
-
-            <h2>Order Not Found</h2>
-
-            <p>
-              The order you are looking for
-              does not exist.
-            </p>
-
-            <Link
-              to="/orders"
-              className="primary-btn"
-            >
-              <i className="bi bi-arrow-left"></i>
-              Back to Orders
-            </Link>
-
-          </div>
-        </div>
-      </main>
+        <Link to="/orders" className="btn btn-primary">
+          My Orders
+        </Link>
+      </div>
     );
   }
 
-  // ==============================
-  // PAYMENT NAME
-  // ==============================
+  const status = order.status || "Order Placed";
 
-  const paymentName =
-    order.paymentMethod === "cod"
-      ? "Cash on Delivery"
-      : order.paymentMethod === "upi"
-      ? "UPI"
-      : "Credit / Debit Card";
+  const isCancelled = status === "Cancelled";
+  const isDelivered = status === "Delivered";
 
-  // ==============================
-  // CANCEL ORDER
-  // ==============================
+  const paymentNames = {
+    cod: "Cash on Delivery",
+    upi: "UPI Payment",
+    card: "Credit / Debit Card",
+  };
 
-  const handleCancelOrder = () => {
-  const confirmed = window.confirm(
-    "Are you sure you want to cancel this order?"
+  const trackingSteps = [
+    {
+      title: "Order Placed",
+      description: "Your order has been placed.",
+      icon: "bi-check-lg",
+    },
+    {
+      title: "Order Confirmed",
+      description: "Your order is confirmed.",
+      icon: "bi-box-seam",
+    },
+    {
+      title: "Shipped",
+      description: "Your package has been shipped.",
+      icon: "bi-truck",
+    },
+    {
+      title: "Out for Delivery",
+      description: "Your package is on the way.",
+      icon: "bi-geo-alt",
+    },
+    {
+      title: "Delivered",
+      description: "Your order has been delivered.",
+      icon: "bi-house-check",
+    },
+  ];
+
+  const currentStepIndex = trackingSteps.findIndex(
+    (step) =>
+      step.title.toLowerCase() === status.toLowerCase()
   );
 
-  if (!confirmed) return;
+  const activeStep = currentStepIndex === -1
+    ? 0
+    : currentStepIndex;
 
-  cancelOrder(order.id);
-};
+  const handleCancelOrder = () => {
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this order?"
+    );
 
-  // ==============================
-  // PAGE
-  // ==============================
+    if (confirmed) {
+      cancelOrder(order.id ?? order.orderId ?? order.orderNumber);
+    }
+  };
 
   return (
-    <main className="order-details-page">
+    <div className="order-details-page">
+      <div className="container py-4">
 
-      <div className="container">
+        {/* BREADCRUMB */}
+        <div className="mb-4">
+          <Link to="/orders">My Orders</Link>
+          <span className="mx-2">/</span>
+          <span>Order Details</span>
+        </div>
 
-        {/* ==========================
-            HEADER
-        ========================== */}
-
-        <div className="order-details-header">
-
+        {/* HEADER */}
+        <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
           <div>
+            <h2>Order Details</h2>
 
-            <span className="section-label">
-              MOBILEHUB
-            </span>
-
-            <h1>
-              Order Details
-            </h1>
-
-            <p>
-              Order ID:{" "}
-              <strong>
-                {order.orderNumber ||
-                  `MH${order.id}`}
-              </strong>
+            <p className="text-muted mb-0">
+              Order #{order.orderNumber || order.orderId || order.id}
             </p>
-
           </div>
+
+          <span
+            className={`order-status ${
+              isCancelled
+                ? "cancelled"
+                : isDelivered
+                ? "delivered"
+                : ""
+            }`}
+          >
+            {status}
+          </span>
+        </div>
+
+        {/* ORDER STATUS */}
+        <div className="order-status-card mb-4">
+          <h4>
+            {isCancelled
+              ? "Order Cancelled"
+              : isDelivered
+              ? "Order Delivered Successfully"
+              : "Order Status"}
+          </h4>
+
+          <p className="mb-0">
+            {isCancelled
+              ? "This order has been cancelled."
+              : isDelivered
+              ? "Your order has been delivered."
+              : `Current status: ${status}`}
+          </p>
+
+          {order.cancelledAt && isCancelled && (
+            <small className="d-block mt-2 text-muted">
+              Cancelled on: {order.cancelledAt}
+            </small>
+          )}
+        </div>
+
+        {/* TRACKING */}
+        {!isCancelled && (
+          <div className="order-tracking-section mb-4">
+            <h4 className="mb-4">Order Tracking</h4>
+
+            <div className="tracking-progress">
+              {trackingSteps.map((step, index) => {
+                const completed = index <= activeStep;
+                const active = index === activeStep;
+
+                return (
+                  <div
+                    className={`tracking-step ${
+                      completed ? "active" : ""
+                    }`}
+                    key={step.title}
+                  >
+                    <div className="tracking-icon">
+                      <i className={`bi ${step.icon}`}></i>
+                    </div>
+
+                    <div className="tracking-info">
+                      <h6>{step.title}</h6>
+
+                      <p>{step.description}</p>
+
+                      {active && (
+                        <small className="text-success fw-semibold">
+                          Current Status
+                        </small>
+                      )}
+
+                      {!active && index < activeStep && (
+                        <small className="text-muted">
+                          Completed
+                        </small>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ORDER ITEMS */}
+        <div className="order-details-card mb-4">
+          <h4 className="mb-3">Ordered Products</h4>
+
+          {(order.items || []).map((item, index) => (
+            <div
+              className="d-flex align-items-center gap-3 border-bottom py-3"
+              key={`${item.id || item.productId || "product"}-${index}`}
+            >
+              <img
+                src={
+                  item.image ||
+                  item.images?.[0] ||
+                  "https://via.placeholder.com/85"
+                }
+                alt={item.name || "Product"}
+                style={{
+                  width: "85px",
+                  height: "85px",
+                  objectFit: "contain",
+                }}
+              />
+
+              <div className="flex-grow-1">
+                <h6>{item.name || "Product"}</h6>
+
+                <p className="text-muted mb-1">
+                  Storage: {item.selectedStorage || item.storage || "N/A"}
+                </p>
+
+                <p className="text-muted mb-1">
+                  Color: {item.selectedColor || "N/A"}
+                </p>
+
+                <p className="mb-0">
+                  Quantity: {item.quantity || 1}
+                </p>
+              </div>
+
+              <strong>
+                ₹
+                {(
+                  Number(item.price || 0) *
+                  Number(item.quantity || 1)
+                ).toLocaleString("en-IN")}
+              </strong>
+            </div>
+          ))}
+
+          {(order.items || []).length === 0 && (
+            <p className="text-muted">
+              No product details available.
+            </p>
+          )}
+        </div>
+
+        {/* DELIVERY ADDRESS */}
+        <div className="order-details-card mb-4">
+          <h4 className="mb-3">Delivery Address</h4>
+
+          <p className="mb-1">
+            <strong>{order.customer?.name || "N/A"}</strong>
+          </p>
+
+          <p className="mb-1">
+            {order.customer?.phone || ""}
+          </p>
+
+          {order.customer?.email && (
+            <p className="mb-1">
+              {order.customer.email}
+            </p>
+          )}
+
+          <p className="mb-1">
+            {order.customer?.address || ""}
+          </p>
+
+          <p className="mb-0">
+            {order.customer?.city || ""}
+            {order.customer?.state
+              ? `, ${order.customer.state}`
+              : ""}
+            {order.customer?.pincode
+              ? ` - ${order.customer.pincode}`
+              : ""}
+          </p>
+        </div>
+
+        {/* PAYMENT SUMMARY */}
+        <div className="order-details-card mb-4">
+          <h4 className="mb-3">Payment Summary</h4>
+
+          <div className="d-flex justify-content-between mb-2">
+            <span>Payment Method</span>
+
+            <strong>
+              {paymentNames[order.paymentMethod] ||
+                order.paymentMethod ||
+                "N/A"}
+            </strong>
+          </div>
+
+          <div className="d-flex justify-content-between mb-2">
+            <span>Delivery Charge</span>
+
+            <strong>
+              {Number(order.deliveryCharge || 0) === 0
+                ? "FREE"
+                : `₹${Number(order.deliveryCharge).toLocaleString("en-IN")}`}
+            </strong>
+          </div>
+
+          <div className="d-flex justify-content-between border-top pt-3">
+            <strong>Total Amount</strong>
+
+            <strong>
+              ₹
+              {Number(
+                order.total || order.amount || 0
+              ).toLocaleString("en-IN")}
+            </strong>
+          </div>
+        </div>
+
+        {/* ACTIONS */}
+        <div className="d-flex gap-3 flex-wrap">
+          {!isCancelled && !isDelivered && (
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={handleCancelOrder}
+            >
+              Cancel Order
+            </button>
+          )}
 
           <Link
             to="/orders"
-            className="secondary-btn"
+            className="btn btn-outline-primary"
           >
-            <i className="bi bi-arrow-left"></i>
-            Back to Orders
+            Back to My Orders
           </Link>
 
+          <Link
+            to="/products"
+            className="btn btn-primary"
+          >
+            Continue Shopping
+          </Link>
         </div>
 
-        {/* ==========================
-            ORDER STATUS
-        ========================== */}
-
-        <section
-          className={`order-details-card order-status-card ${
-            order.status === "Order Cancelled"
-              ? "cancelled-status"
-              : ""
-          }`}
-        >
-
-          <div className="status-icon">
-
-            <i
-              className={
-                order.status === "Order Cancelled"
-                  ? "bi bi-x-lg"
-                  : "bi bi-check-lg"
-              }
-            ></i>
-
-          </div>
-
-          <div>
-
-            <span>
-              Order Status
-            </span>
-
-            <h2>
-              {order.status || "Order Placed"}
-            </h2>
-
-            <p>
-              Placed on {order.createdAt}
-            </p>
-
-            {order.cancelledAt && (
-              <p>
-                Cancelled on {order.cancelledAt}
-              </p>
-            )}
-
-          </div>
-
-        </section>
-        {/* ORDER TRACKING */}
-
-{order.status !== "Order Cancelled" && (
-  <section className="order-details-card tracking-card">
-    <div className="details-card-header">
-      <div>
-        <h2>Order Tracking</h2>
-        <p>Track your order status</p>
       </div>
     </div>
-
-    <div className="tracking-steps">
-
-      <div className="tracking-step active">
-        <div className="tracking-icon">
-          <i className="bi bi-check-lg"></i>
-        </div>
-
-        <div className="tracking-info">
-          <strong>Order Placed</strong>
-          <span>Your order has been placed</span>
-        </div>
-      </div>
-
-      <div className="tracking-line"></div>
-
-      <div className="tracking-step">
-        <div className="tracking-icon">
-          <i className="bi bi-box-seam"></i>
-        </div>
-
-        <div className="tracking-info">
-          <strong>Confirmed</strong>
-          <span>Order confirmation pending</span>
-        </div>
-      </div>
-
-      <div className="tracking-line"></div>
-
-      <div className="tracking-step">
-        <div className="tracking-icon">
-          <i className="bi bi-truck"></i>
-        </div>
-
-        <div className="tracking-info">
-          <strong>Shipped</strong>
-          <span>Package will be shipped</span>
-        </div>
-      </div>
-
-      <div className="tracking-line"></div>
-
-      <div className="tracking-step">
-        <div className="tracking-icon">
-          <i className="bi bi-geo-alt"></i>
-        </div>
-
-        <div className="tracking-info">
-          <strong>Out for Delivery</strong>
-          <span>Package is on the way</span>
-        </div>
-      </div>
-
-      <div className="tracking-line"></div>
-
-      <div className="tracking-step">
-        <div className="tracking-icon">
-          <i className="bi bi-house-check"></i>
-        </div>
-
-        <div className="tracking-info">
-          <strong>Delivered</strong>
-          <span>Package delivered successfully</span>
-        </div>
-      </div>
-
-    </div>
-  </section>
-)}
-
-        {/* ==========================
-            MAIN LAYOUT
-        ========================== */}
-
-        <div className="order-details-layout">
-
-          {/* ========================
-              LEFT SIDE
-          ======================== */}
-
-          <div className="order-details-main">
-
-            {/* ======================
-                ORDERED PRODUCTS
-            ====================== */}
-
-            <section className="order-details-card">
-
-              <div className="details-card-header">
-
-                <div>
-
-                  <h2>
-                    Ordered Products
-                  </h2>
-
-                  <p>
-                    {order.items.length}{" "}
-                    {order.items.length === 1
-                      ? "product"
-                      : "products"}
-                  </p>
-
-                </div>
-
-              </div>
-
-              <div className="details-products">
-
-                {order.items.map(
-                  (item, index) => (
-
-                    <div
-                      className="details-product"
-                      key={`${item.id}-${item.selectedStorage || ""}-${item.selectedColor || ""}-${index}`}
-                    >
-
-                      <div className="details-product-image">
-
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                        />
-
-                      </div>
-
-                      <div className="details-product-info">
-
-                        <span>
-                          {item.brand}
-                        </span>
-
-                        <h3>
-                          {item.name}
-                        </h3>
-
-                        <div className="details-variants">
-
-                          <p>
-                            <strong>
-                              Storage:
-                            </strong>{" "}
-                            {item.selectedStorage ||
-                              item.storage ||
-                              "128GB"}
-                          </p>
-
-                          <p>
-                            <strong>
-                              Color:
-                            </strong>{" "}
-                            {item.selectedColor ||
-                              "Black"}
-                          </p>
-
-                          <p>
-                            <strong>
-                              Quantity:
-                            </strong>{" "}
-                            {item.quantity}
-                          </p>
-
-                        </div>
-
-                      </div>
-
-                      <strong className="details-product-price">
-
-                        ₹
-                        {(
-                          item.price *
-                          item.quantity
-                        ).toLocaleString(
-                          "en-IN"
-                        )}
-
-                      </strong>
-
-                    </div>
-                  )
-                )}
-
-              </div>
-
-            </section>
-
-            {/* ======================
-                DELIVERY ADDRESS
-            ====================== */}
-
-            <section className="order-details-card">
-
-              <div className="details-card-header">
-
-                <div>
-
-                  <h2>
-                    Delivery Address
-                  </h2>
-
-                  <p>
-                    Shipping information
-                  </p>
-
-                </div>
-
-              </div>
-
-              <div className="details-address">
-
-                <div className="details-address-icon">
-
-                  <i className="bi bi-geo-alt"></i>
-
-                </div>
-
-                <div>
-
-                  <strong>
-                    {order.customer?.name}
-                  </strong>
-
-                  <p>
-
-                    {order.customer?.address}
-
-                    <br />
-
-                    {order.customer?.city},{" "}
-                    {order.customer?.state} -{" "}
-                    {order.customer?.pincode}
-
-                  </p>
-
-                  {order.customer?.phone && (
-                    <div className="details-contact">
-
-                      <i className="bi bi-telephone"></i>
-
-                      {order.customer.phone}
-
-                    </div>
-                  )}
-
-                  {order.customer?.email && (
-                    <div className="details-contact">
-
-                      <i className="bi bi-envelope"></i>
-
-                      {order.customer.email}
-
-                    </div>
-                  )}
-
-                </div>
-
-              </div>
-
-            </section>
-
-          </div>
-
-          {/* ========================
-              RIGHT SIDE
-          ======================== */}
-
-          <aside className="order-details-sidebar">
-
-            {/* ======================
-                ORDER SUMMARY
-            ====================== */}
-
-            <section className="order-details-card">
-
-              <div className="details-card-header">
-
-                <div>
-
-                  <h2>
-                    Order Summary
-                  </h2>
-
-                  <p>
-                    Payment and price details
-                  </p>
-
-                </div>
-
-              </div>
-
-              <div className="details-summary">
-
-                <div>
-
-                  <span>
-                    Subtotal
-                  </span>
-
-                  <strong>
-
-                    ₹
-                    {(
-                      order.total -
-                      (order.deliveryCharge || 0)
-                    ).toLocaleString(
-                      "en-IN"
-                    )}
-
-                  </strong>
-
-                </div>
-
-                <div>
-
-                  <span>
-                    Delivery
-                  </span>
-
-                  <strong
-                    className={
-                      order.deliveryCharge === 0
-                        ? "free-text"
-                        : ""
-                    }
-                  >
-
-                    {order.deliveryCharge === 0
-                      ? "FREE"
-                      : `₹${order.deliveryCharge}`}
-
-                  </strong>
-
-                </div>
-
-                <div className="details-total">
-
-                  <span>
-                    Total Amount
-                  </span>
-
-                  <strong>
-
-                    ₹
-                    {order.total.toLocaleString(
-                      "en-IN"
-                    )}
-
-                  </strong>
-
-                </div>
-
-              </div>
-
-            </section>
-
-            {/* ======================
-                PAYMENT METHOD
-            ====================== */}
-
-            <section className="order-details-card">
-
-              <div className="details-card-header">
-
-                <div>
-
-                  <h2>
-                    Payment Method
-                  </h2>
-
-                  <p>
-                    Selected payment option
-                  </p>
-
-                </div>
-
-              </div>
-
-              <div className="details-payment">
-
-                <div className="details-payment-icon">
-
-                  <i
-                    className={
-                      order.paymentMethod === "cod"
-                        ? "bi bi-cash"
-                        : order.paymentMethod === "upi"
-                        ? "bi bi-phone"
-                        : "bi bi-credit-card"
-                    }
-                  ></i>
-
-                </div>
-
-                <div>
-
-                  <strong>
-                    {paymentName}
-                  </strong>
-
-                  <span>
-                    Payment method selected
-                    at checkout
-                  </span>
-
-                </div>
-
-              </div>
-
-            </section>
-
-            {/* ==============================
-                CANCEL ORDER BUTTON
-            ============================== */}
-
-            {order.status !== "Order Cancelled" && (
-              <button
-                type="button"
-                className="cancel-order-btn"
-                onClick={handleCancelOrder}
-              >
-
-                <i className="bi bi-x-circle"></i>
-
-                Cancel Order
-
-              </button>
-            )}
-
-            {/* ==============================
-                CANCELLED MESSAGE
-            ============================== */}
-
-            {order.status === "Order Cancelled" && (
-              <div className="cancelled-message">
-
-                <i className="bi bi-x-circle-fill"></i>
-
-                <span>
-                  This order has been cancelled.
-                </span>
-
-              </div>
-            )}
-
-            {/* ======================
-                CONTINUE SHOPPING
-            ====================== */}
-
-            <Link
-              to="/products"
-              className="details-shop-btn"
-            >
-
-              <i className="bi bi-bag"></i>
-
-              Continue Shopping
-
-            </Link>
-
-          </aside>
-
-        </div>
-
-      </div>
-
-    </main>
   );
 }

@@ -1,41 +1,69 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-
-import { products } from "../data/Mobiles";
 import { useShop } from "../context/ShopContext";
 
 export default function ProductDetails() {
   const { id } = useParams();
 
-  const product = products.find(
-    (item) => item.id === Number(id)
-  );
-
   const {
+    products,
+    loading,
+    productError,
     addToCart,
     toggleWishlist,
     isWishlisted,
   } = useShop();
 
-  const [selectedStorage, setSelectedStorage] =
-    useState(product?.storage || "128GB");
+  // FIND PRODUCT FROM MONGODB
+  const product = products.find(
+    (item) => String(item.id) === String(id)
+  );
 
-  const [selectedColor, setSelectedColor] =
-    useState("Black");
+  const [selectedStorage, setSelectedStorage] = useState("128GB");
+  const [selectedColor, setSelectedColor] = useState("Black");
+  const [quantity, setQuantity] = useState(1);
+  const [addedToCart, setAddedToCart] = useState(false);
 
-  const [quantity, setQuantity] =
-    useState(1);
+  // SET DEFAULT STORAGE AND COLOR
+  useEffect(() => {
+    if (product) {
+      setSelectedStorage(product.storage?.[0] || "128GB");
+      setSelectedColor(product.colors?.[0] || "Black");
+      setQuantity(1);
+      setAddedToCart(false);
+    }
+  }, [product]);
 
-  const [addedToCart, setAddedToCart] =
-    useState(false);
+  // LOADING
+  if (loading) {
+    return (
+      <main className="product-details-page">
+        <div className="container">
+          <h2>Loading product...</h2>
+        </div>
+      </main>
+    );
+  }
 
+  // ERROR
+  if (productError) {
+    return (
+      <main className="product-details-page">
+        <div className="container">
+          <h2>Unable to load product</h2>
+          <p>{productError}</p>
+        </div>
+      </main>
+    );
+  }
+
+  // PRODUCT NOT FOUND
   if (!product) {
     return (
       <main className="product-details-page">
         <div className="container">
           <div className="product-not-found">
-
             <div className="not-found-icon">
               <i className="bi bi-phone"></i>
             </div>
@@ -47,103 +75,65 @@ export default function ProductDetails() {
               for is not available.
             </p>
 
-            <Link
-              to="/products"
-              className="primary-btn"
-            >
+            <Link to="/products" className="primary-btn">
               <i className="bi bi-arrow-left"></i>
               Back to Products
             </Link>
-
           </div>
         </div>
       </main>
     );
   }
 
-  // ==============================
-  // ADD PRODUCT TO CART
-  // ==============================
-
+  // ADD TO CART
   const handleAddToCart = () => {
     for (let i = 0; i < quantity; i++) {
-      addToCart(
-        product,
-        selectedStorage,
-        selectedColor
-      );
+      addToCart(product, selectedStorage, selectedColor);
     }
 
     setAddedToCart(true);
   };
 
-  // ==============================
   // STORAGE CHANGE
-  // ==============================
-
   const handleStorageChange = (storage) => {
     setSelectedStorage(storage);
     setAddedToCart(false);
   };
 
-  // ==============================
   // COLOR CHANGE
-  // ==============================
-
   const handleColorChange = (color) => {
     setSelectedColor(color);
     setAddedToCart(false);
   };
 
-  const wishlisted =
-    isWishlisted(product.id);
+  const wishlisted = isWishlisted(product.id);
 
   return (
     <main className="product-details-page">
       <div className="container">
 
         {/* BREADCRUMB */}
-
         <div className="product-breadcrumb">
-
-          <Link to="/">
-            Home
-          </Link>
-
+          <Link to="/">Home</Link>
           <i className="bi bi-chevron-right"></i>
-
-          <Link to="/products">
-            Products
-          </Link>
-
+          <Link to="/products">Products</Link>
           <i className="bi bi-chevron-right"></i>
-
-          <span>
-            {product.name}
-          </span>
-
+          <span>{product.name}</span>
         </div>
 
         {/* PRODUCT DETAILS */}
-
         <section className="product-details-layout">
 
-          {/* IMAGE */}
-
+          {/* PRODUCT IMAGE */}
           <div className="product-image-section">
-
             <div className="product-main-image">
 
               <button
                 type="button"
                 className={`detail-wishlist-btn ${
-                  wishlisted
-                    ? "active"
-                    : ""
+                  wishlisted ? "active" : ""
                 }`}
-                onClick={() =>
-                  toggleWishlist(product)
-                }
+                onClick={() => toggleWishlist(product)}
               >
                 <i
                   className={
@@ -154,79 +144,64 @@ export default function ProductDetails() {
                 ></i>
               </button>
 
-              {product.category ===
-                "used" && (
+              {product.category === "used" && (
                 <span className="detail-condition-badge">
                   <i className="bi bi-patch-check-fill"></i>
                   Quality Checked
                 </span>
               )}
 
-              <img
-                src={product.image}
-                alt={product.name}
-              />
+              <img src={product.image} alt={product.name} />
 
             </div>
 
             <div className="image-trust-row">
-
               <div>
                 <i className="bi bi-shield-check"></i>
-                <span>
-                  Quality Checked
-                </span>
+                <span>Quality Checked</span>
               </div>
 
               <div>
                 <i className="bi bi-truck"></i>
-                <span>
-                  Fast Delivery
-                </span>
+                <span>Fast Delivery</span>
               </div>
 
               <div>
                 <i className="bi bi-arrow-repeat"></i>
-                <span>
-                  Easy Returns
-                </span>
+                <span>Easy Returns</span>
               </div>
-
             </div>
-
           </div>
 
           {/* PRODUCT INFORMATION */}
-
           <div className="product-info-section">
 
             <span className="detail-brand">
               {product.brand}
             </span>
 
-            <h1>
-              {product.name}
-            </h1>
+            <h1>{product.name}</h1>
 
             <div className="detail-rating">
-
               <span className="rating-box">
                 <i className="bi bi-star-fill"></i>
                 {product.rating}
               </span>
 
-              <span>
-                Customer Rating
-              </span>
-
+              <span>Customer Rating</span>
             </div>
 
             <div className="detail-price">
-              ₹
-              {product.price.toLocaleString(
-                "en-IN"
-              )}
+              ₹{Number(product.price).toLocaleString("en-IN")}
             </div>
+
+            {product.originalPrice && (
+              <div className="detail-original-price">
+                <del>
+                  ₹{Number(product.originalPrice).toLocaleString("en-IN")}
+                </del>
+              </div>
+            )}
 
             <p className="tax-note">
               <i className="bi bi-check-circle-fill"></i>
@@ -236,208 +211,128 @@ export default function ProductDetails() {
             <div className="detail-divider"></div>
 
             {/* SPECIFICATIONS */}
-
             <div className="detail-specification">
-
-              <h3>
-                Specifications
-              </h3>
+              <h3>Specifications</h3>
 
               <div className="spec-grid">
-
                 <div className="spec-item">
-
                   <span>
                     <i className="bi bi-device-ssd"></i>
                     Specifications
                   </span>
 
                   <strong>
-                    {product.specs ||
-                      "Not specified"}
+                    {product.specs || "Not specified"}
                   </strong>
-
                 </div>
 
                 <div className="spec-item">
-
                   <span>
                     <i className="bi bi-phone"></i>
                     Category
                   </span>
 
                   <strong>
-                    {product.category ===
-                    "used"
+                    {product.category === "used"
                       ? "Used Mobile"
                       : "New Product"}
                   </strong>
-
                 </div>
-
               </div>
-
             </div>
 
             {/* STORAGE */}
-
             <div className="product-option-section">
-
               <div className="option-heading">
-
-                <strong>
-                  Storage
-                </strong>
-
-                <span>
-                  {selectedStorage}
-                </span>
-
+                <strong>Storage</strong>
+                <span>{selectedStorage}</span>
               </div>
 
               <div className="product-options">
-
-                {[
-                  "128GB",
-                  "256GB",
-                  "512GB",
-                ].map(
-                  (storage) => (
-                    <button
-                      type="button"
-                      key={storage}
-                      className={
-                        selectedStorage ===
-                        storage
-                          ? "product-option active"
-                          : "product-option"
-                      }
-                      onClick={() =>
-                        handleStorageChange(
-                          storage
-                        )
-                      }
-                    >
-                      {storage}
-                    </button>
-                  )
-                )}
-
+                {(product.storage?.length
+                  ? product.storage
+                  : ["128GB"]
+                ).map((storage) => (
+                  <button
+                    type="button"
+                    key={storage}
+                    className={
+                      selectedStorage === storage
+                        ? "product-option active"
+                        : "product-option"
+                    }
+                    onClick={() => handleStorageChange(storage)}
+                  >
+                    {storage}
+                  </button>
+                ))}
               </div>
-
             </div>
 
             {/* COLOR */}
-
             <div className="product-option-section">
-
               <div className="option-heading">
-
-                <strong>
-                  Color
-                </strong>
-
-                <span>
-                  {selectedColor}
-                </span>
-
+                <strong>Color</strong>
+                <span>{selectedColor}</span>
               </div>
 
               <div className="product-options">
-
-                {[
-                  "Black",
-                  "Blue",
-                  "White",
-                ].map(
-                  (color) => (
-                    <button
-                      type="button"
-                      key={color}
-                      className={
-                        selectedColor ===
-                        color
-                          ? "product-option active"
-                          : "product-option"
-                      }
-                      onClick={() =>
-                        handleColorChange(
-                          color
-                        )
-                      }
-                    >
-
-                      <span
-                        className={`color-dot ${color.toLowerCase()}`}
-                      ></span>
-
-                      {color}
-
-                    </button>
-                  )
-                )}
-
+                {(product.colors?.length
+                  ? product.colors
+                  : ["Black"]
+                ).map((color) => (
+                  <button
+                    type="button"
+                    key={color}
+                    className={
+                      selectedColor === color
+                        ? "product-option active"
+                        : "product-option"
+                    }
+                    onClick={() => handleColorChange(color)}
+                  >
+                    <span
+                      className={`color-dot ${color.toLowerCase()}`}
+                    ></span>
+                    {color}
+                  </button>
+                ))}
               </div>
-
             </div>
 
             {/* QUANTITY */}
-
             <div className="quantity-section">
-
-              <strong>
-                Quantity
-              </strong>
+              <strong>Quantity</strong>
 
               <div className="detail-quantity-box">
-
                 <button
                   type="button"
                   onClick={() =>
-                    setQuantity(
-                      Math.max(
-                        1,
-                        quantity - 1
-                      )
-                    )
+                    setQuantity(Math.max(1, quantity - 1))
                   }
                 >
                   −
                 </button>
 
-                <span>
-                  {quantity}
-                </span>
+                <span>{quantity}</span>
 
                 <button
                   type="button"
-                  onClick={() =>
-                    setQuantity(
-                      quantity + 1
-                    )
-                  }
+                  onClick={() => setQuantity(quantity + 1)}
                 >
                   +
                 </button>
-
               </div>
-
             </div>
 
-            {/* ACTIONS */}
-
+            {/* ACTION BUTTONS */}
             <div className="detail-actions">
-
               <button
                 type="button"
                 className={`detail-cart-btn ${
-                  addedToCart
-                    ? "added"
-                    : ""
+                  addedToCart ? "added" : ""
                 }`}
-                onClick={
-                  handleAddToCart
-                }
+                onClick={handleAddToCart}
               >
                 <i
                   className={
@@ -447,23 +342,16 @@ export default function ProductDetails() {
                   }
                 ></i>
 
-                {addedToCart
-                  ? "Added ✓"
-                  : "Add to Cart"}
+                {addedToCart ? "Added ✓" : "Add to Cart"}
               </button>
 
               <button
                 type="button"
                 className={`detail-wishlist-action ${
-                  wishlisted
-                    ? "active"
-                    : ""
+                  wishlisted ? "active" : ""
                 }`}
-                onClick={() =>
-                  toggleWishlist(product)
-                }
+                onClick={() => toggleWishlist(product)}
               >
-
                 <i
                   className={
                     wishlisted
@@ -472,135 +360,78 @@ export default function ProductDetails() {
                   }
                 ></i>
 
-                {wishlisted
-                  ? "Wishlisted"
-                  : "Wishlist"}
-
+                {wishlisted ? "Wishlisted" : "Wishlist"}
               </button>
-
             </div>
 
-            {/* DELIVERY */}
-
+            {/* DELIVERY INFORMATION */}
             <div className="delivery-info">
-
               <div>
-
                 <i className="bi bi-truck"></i>
 
                 <div>
-                  <strong>
-                    Fast Delivery
-                  </strong>
-
-                  <span>
-                    Quick &amp; secure shipping
-                  </span>
+                  <strong>Fast Delivery</strong>
+                  <span>Quick &amp; secure shipping</span>
                 </div>
-
               </div>
 
               <div>
-
                 <i className="bi bi-shield-check"></i>
 
                 <div>
-                  <strong>
-                    Secure Shopping
-                  </strong>
-
-                  <span>
-                    Safe checkout experience
-                  </span>
+                  <strong>Secure Shopping</strong>
+                  <span>Safe checkout experience</span>
                 </div>
-
               </div>
-
             </div>
 
           </div>
-
         </section>
 
         {/* PRODUCT INFORMATION */}
-
         <section className="product-information-card">
-
           <div className="information-header">
-
             <span className="section-label">
               PRODUCT DETAILS
             </span>
 
-            <h2>
-              Product Information
-            </h2>
+            <h2>Product Information</h2>
 
             <p>
-              Everything you need to know
-              about this product.
+              Everything you need to know about this product.
             </p>
-
           </div>
 
           <div className="product-description-content">
-
             <p>
-              {product.name} is available
-              at MobileHub with quality
-              checking and reliable customer
-              support. Product specifications,
-              pricing and available options are
-              shown above.
+              {product.description ||
+                `${product.name} is available at MobileHub with quality checking and reliable customer support. Product specifications, pricing and available options are shown above.`}
             </p>
 
             <div className="information-grid">
-
               <div>
-                <span>
-                  Brand
-                </span>
-
-                <strong>
-                  {product.brand}
-                </strong>
+                <span>Brand</span>
+                <strong>{product.brand}</strong>
               </div>
 
               <div>
-                <span>
-                  Product
-                </span>
-
-                <strong>
-                  {product.name}
-                </strong>
+                <span>Product</span>
+                <strong>{product.name}</strong>
               </div>
 
               <div>
-                <span>
-                  Rating
-                </span>
-
-                <strong>
-                  {product.rating} / 5
-                </strong>
+                <span>Rating</span>
+                <strong>{product.rating} / 5</strong>
               </div>
 
               <div>
-                <span>
-                  Specifications
-                </span>
-
+                <span>Specifications</span>
                 <strong>
-                  {product.specs ||
-                    "Not specified"}
+                  {product.specs || "Not specified"}
                 </strong>
               </div>
-
             </div>
-
           </div>
-
         </section>
 
       </div>
