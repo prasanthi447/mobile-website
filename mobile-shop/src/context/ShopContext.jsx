@@ -10,7 +10,7 @@ import { products as localProducts } from "../data/Mobiles";
 
 const ShopContext = createContext();
 
-const API_URL = "http://localhost:8888/api/products";
+const API_URL = "https://mobile-website-pruz.onrender.com/api/products";
 
 const getStoredData = (key, defaultValue) => {
   try {
